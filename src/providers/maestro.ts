@@ -533,8 +533,7 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
       // Show zip structure details
       if (flowResult) {
         const { allFlowFiles, topLevelFlowFiles, baseDir } = flowResult;
-        const effectiveBase =
-          baseDir || this.computeCommonDirectory(allFlowFiles);
+        const effectiveBase = this.zipBaseDirectory(allFlowFiles, baseDir);
         const topLevelSet = new Set(
           topLevelFlowFiles.map((f) => path.resolve(f)),
         );
@@ -543,7 +542,7 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
         );
         for (const file of allFlowFiles) {
           const resolved = path.resolve(file);
-          const archiveName = path.relative(effectiveBase, resolved);
+          const archiveName = this.archiveNameFor(resolved, effectiveBase);
           const ext = path.extname(archiveName).toLowerCase();
           const isFlowYaml =
             (ext === '.yaml' || ext === '.yml') &&
@@ -2454,16 +2453,47 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
 
       archive.pipe(output);
 
-      // Compute effective base directory for archive paths
-      const effectiveBase = baseDir || this.computeCommonDirectory(files);
+      const effectiveBase = this.zipBaseDirectory(files, baseDir);
 
       for (const file of files) {
-        const archiveName = path.relative(effectiveBase, file);
-        archive.file(file, { name: archiveName });
+        archive.file(file, { name: this.archiveNameFor(file, effectiveBase) });
       }
 
       archive.finalize();
     });
+  }
+
+  /**
+   * The --config file is the run's config.yaml, whatever it is called or
+   * wherever it lives: Maestro on the device only reads config.yaml (or
+   * config.yml) at the root of the flows. Shipped under its own name it was
+   * run as a flow ("Config Field Required") and its env and tags were ignored.
+   */
+  private isCustomConfigFile(file: string): boolean {
+    return (
+      !!this.options.configFile &&
+      path.resolve(file) === path.resolve(this.options.configFile)
+    );
+  }
+
+  private archiveNameFor(file: string, effectiveBase: string): string {
+    if (this.isCustomConfigFile(file)) {
+      return 'config.yaml';
+    }
+    return path.relative(effectiveBase, file);
+  }
+
+  /**
+   * The archive root: the common directory of the flows. A --config file that
+   * lives elsewhere (../ci-config.yaml) must not move the root up, or the
+   * flows would sit in a sub directory next to the config.
+   */
+  private zipBaseDirectory(files: string[], baseDir?: string): string {
+    if (baseDir) {
+      return baseDir;
+    }
+    const flowFiles = files.filter((f) => !this.isCustomConfigFile(f));
+    return this.computeCommonDirectory(flowFiles.length ? flowFiles : files);
   }
 
   /**
