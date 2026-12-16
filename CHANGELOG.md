@@ -2,11 +2,20 @@
 
 All notable changes to `@testingbot/cli` are documented here. Releases are published to npm from GitHub releases.
 
-## Unreleased
+## 1.7.0 - 2026-12-16
 
 ### Added
 
 - `--no-tunnel` for `maestro`, `espresso` and `xcuitest`: sends `tunnel: false`, so the run is not routed through a TestingBot Tunnel even when one is running on your account (for example one kept up for web tests). Cannot be combined with `--tunnel-identifier`.
+
+### Fixed
+
+- `maestro --config <file>`: the config is now zipped as `config.yaml` at the root of the flows, whatever its name or location. Before, Maestro ran a config such as `ci-config.yaml` as a flow ("Config Field Required") and ignored its `includeTags`.
+- `espresso`: a run that fails before it gets a device now prints the reason (for example no device became available) instead of an empty test report.
+
+### Security
+
+- Dependency updates clear the open advisories for `ws` (memory exhaustion DoS, used by the live-update connection), `glob`, `minimatch`, `semver` and `cross-spawn`. `npm audit` reports no vulnerabilities.
 
 ## 1.6.0 - 2026-11-23
 
