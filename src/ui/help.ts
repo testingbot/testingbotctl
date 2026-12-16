@@ -98,6 +98,7 @@ const OPTION_GROUPS: Record<string, string> = {
   '--dry-run': GROUP.run,
   '--tunnel': GROUP.run,
   '--tunnel-identifier': GROUP.run,
+  '--no-tunnel': GROUP.run,
   '--cancel-previous': GROUP.run,
   // Reports & artifacts
   '--report': GROUP.results,

@@ -2,6 +2,12 @@
 
 All notable changes to `@testingbot/cli` are documented here. Releases are published to npm from GitHub releases.
 
+## Unreleased
+
+### Added
+
+- `--no-tunnel` for `maestro`, `espresso` and `xcuitest`: sends `tunnel: false`, so the run is not routed through a TestingBot Tunnel even when one is running on your account (for example one kept up for web tests). Cannot be combined with `--tunnel-identifier`.
+
 ## 1.6.0 - 2026-11-23
 
 ### Added

@@ -216,6 +216,7 @@ Values passed with `-e` are stored in plain text: they are returned in the run's
 | -------------------------- | ------------------------------------------------------------------------------- |
 | `-t, --tunnel`             | Start a TestingBot tunnel for this test run (cannot be combined with `--async`) |
 | `--tunnel-identifier <id>` | Identifier for the tunnel, allowing multiple tunnels in parallel                |
+| `--no-tunnel`              | Keep this run off every tunnel, even one already running on your account        |
 
 **Output Options:**
 
@@ -600,6 +601,7 @@ testingbot espresso [appFile] [testAppFile] [options]
 | -------------------------- | ------------------------------------------------------------------------------- |
 | `-t, --tunnel`             | Start a TestingBot tunnel for this test run (cannot be combined with `--async`) |
 | `--tunnel-identifier <id>` | Identifier for the tunnel, allowing multiple tunnels in parallel                |
+| `--no-tunnel`              | Keep this run off every tunnel, even one already running on your account        |
 
 **Output Options:**
 
@@ -721,6 +723,7 @@ testingbot xcuitest [appFile] [testAppFile] [options]
 | -------------------------- | ------------------------------------------------------------------------------- |
 | `-t, --tunnel`             | Start a TestingBot tunnel for this test run (cannot be combined with `--async`) |
 | `--tunnel-identifier <id>` | Identifier for the tunnel, allowing multiple tunnels in parallel                |
+| `--no-tunnel`              | Keep this run off every tunnel, even one already running on your account        |
 
 **Output Options:**
 
