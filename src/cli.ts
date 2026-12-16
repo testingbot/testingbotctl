@@ -682,6 +682,10 @@ program
   // Tunnel
   .option('-t, --tunnel', 'Start a TestingBot tunnel for this test run.')
   .option(
+    '--no-tunnel',
+    'Do not route this run through a TestingBot tunnel, even one already running on your account.',
+  )
+  .option(
     '--tunnel-identifier <id>',
     'Identifier for the tunnel (allows multiple tunnels).',
   )
@@ -1026,6 +1030,10 @@ program
   )
   // Tunnel
   .option('-t, --tunnel', 'Start a TestingBot tunnel for this test run.')
+  .option(
+    '--no-tunnel',
+    'Do not route this run through a TestingBot tunnel, even one already running on your account.',
+  )
   .option(
     '--tunnel-identifier <id>',
     'Identifier for the tunnel (allows multiple tunnels).',
@@ -1393,6 +1401,10 @@ program
   )
   // Tunnel
   .option('-t, --tunnel', 'Start a TestingBot tunnel for this test run.')
+  .option(
+    '--no-tunnel',
+    'Do not route this run through a TestingBot tunnel, even one already running on your account.',
+  )
   .option(
     '--tunnel-identifier <id>',
     'Identifier for the tunnel (allows multiple tunnels).',

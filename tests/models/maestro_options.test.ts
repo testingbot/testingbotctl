@@ -287,6 +287,38 @@ describe('MaestroOptions', () => {
       expect(caps.tunnelIdentifier).toBe('my-tunnel');
     });
 
+    it('generates a tunnelIdentifier for --tunnel so the run uses that tunnel only', () => {
+      const options = new MaestroOptions('app.apk', './flows', 'Pixel 6', {
+        platformName: 'Android',
+        tunnel: true,
+      });
+      expect(options.getCapabilities().tunnelIdentifier).toMatch(
+        /^maestro-testing-[0-9a-f]{8}$/,
+      );
+      expect(options.getCapabilities()).not.toHaveProperty('tunnel');
+    });
+
+    it('sends tunnel: false for --no-tunnel', () => {
+      const options = new MaestroOptions('app.apk', './flows', 'Pixel 6', {
+        platformName: 'Android',
+        tunnel: false,
+      });
+      const caps = options.getCapabilities();
+      expect(caps.tunnel).toBe(false);
+      expect(caps).not.toHaveProperty('tunnelIdentifier');
+    });
+
+    it('rejects --no-tunnel together with --tunnel-identifier', () => {
+      expect(
+        () =>
+          new MaestroOptions('app.apk', './flows', 'Pixel 6', {
+            platformName: 'Android',
+            tunnel: false,
+            tunnelIdentifier: 'staging',
+          }),
+      ).toThrow('--no-tunnel cannot be combined with --tunnel-identifier.');
+    });
+
     it('should include groups in capabilities when set', () => {
       const options = new MaestroOptions('app.apk', './flows', 'Pixel 6', {
         platformName: 'Android',
