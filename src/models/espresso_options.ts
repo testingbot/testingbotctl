@@ -34,6 +34,7 @@ export interface EspressoCapabilities {
   build?: string;
   'testingbot.geoCountryCode'?: string;
   tunnelIdentifier?: string;
+  tunnel?: boolean;
 }
 
 export interface EspressoRunOptions {
@@ -83,6 +84,8 @@ export default class EspressoOptions {
   // Tunnel
   private _tunnel: boolean;
   private _tunnelIdentifier?: string;
+  // --no-tunnel: keep the run off every tunnel, including one already running on the account.
+  private _noTunnel: boolean;
   // Execution mode
   private _quiet: boolean;
   private _async: boolean;
@@ -172,6 +175,12 @@ export default class EspressoOptions {
     this._geoCountryCode = options?.geoCountryCode;
     this._throttleNetwork = options?.throttleNetwork;
     this._tunnel = options?.tunnel ?? false;
+    this._noTunnel = options?.tunnel === false;
+    if (this._noTunnel && options?.tunnelIdentifier) {
+      throw new Error(
+        '--no-tunnel cannot be combined with --tunnel-identifier.',
+      );
+    }
     this._tunnelIdentifier =
       options?.tunnelIdentifier ??
       (this._tunnel
@@ -301,6 +310,10 @@ export default class EspressoOptions {
     return this._tunnelIdentifier;
   }
 
+  public get noTunnel(): boolean {
+    return this._noTunnel;
+  }
+
   public get quiet(): boolean {
     return this._quiet;
   }
@@ -368,6 +381,7 @@ export default class EspressoOptions {
     if (this._geoCountryCode)
       caps['testingbot.geoCountryCode'] = this._geoCountryCode;
     if (this._tunnelIdentifier) caps.tunnelIdentifier = this._tunnelIdentifier;
+    if (this._noTunnel) caps.tunnel = false;
 
     return caps;
   }

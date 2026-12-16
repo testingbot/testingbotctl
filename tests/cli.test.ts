@@ -247,6 +247,64 @@ describe('TestingBotCTL CLI', () => {
     expect(opts.tunnel).toBe(true);
   });
 
+  // TestingBot routes Maestro/Espresso/XCUITest runs through a running tunnel
+  // on its own; --no-tunnel sends tunnel: false so it does not.
+  test('maestro --no-tunnel sends tunnel: false', async () => {
+    mockGetCredentials.mockResolvedValue({ apiKey: 'k' });
+    mockMaestroRun.mockResolvedValue({ success: true, runs: [] });
+    await program.parseAsync([
+      'node',
+      'cli',
+      'maestro',
+      'a.apk',
+      'f',
+      '--no-tunnel',
+    ]);
+    const opts = lastConstructorOptions<{
+      tunnel: boolean;
+      noTunnel: boolean;
+      tunnelIdentifier?: string;
+      getCapabilities: () => Record<string, unknown>;
+    }>(Maestro);
+    expect(opts.tunnel).toBe(false);
+    expect(opts.noTunnel).toBe(true);
+    expect(opts.tunnelIdentifier).toBeUndefined();
+    expect(opts.getCapabilities().tunnel).toBe(false);
+  });
+
+  test('maestro without tunnel flags leaves the tunnel capability unset', async () => {
+    mockGetCredentials.mockResolvedValue({ apiKey: 'k' });
+    mockMaestroRun.mockResolvedValue({ success: true, runs: [] });
+    await program.parseAsync(['node', 'cli', 'maestro', 'a.apk', 'f']);
+    const opts = lastConstructorOptions<{
+      noTunnel: boolean;
+      getCapabilities: () => Record<string, unknown>;
+    }>(Maestro);
+    expect(opts.noTunnel).toBe(false);
+    expect(opts.getCapabilities()).not.toHaveProperty('tunnel');
+  });
+
+  test('espresso --no-tunnel sends tunnel: false', async () => {
+    mockGetCredentials.mockResolvedValue({ apiKey: 'test-api-key' });
+    mockEspressoRun.mockResolvedValue({ success: true, runs: [] });
+    await program.parseAsync([
+      'node',
+      'cli',
+      'espresso',
+      '--app',
+      'app.apk',
+      '--test-app',
+      'test-app.apk',
+      '--no-tunnel',
+    ]);
+    const opts = lastConstructorOptions<{
+      noTunnel: boolean;
+      getCapabilities: () => Record<string, unknown>;
+    }>(Espresso);
+    expect(opts.noTunnel).toBe(true);
+    expect(opts.getCapabilities().tunnel).toBe(false);
+  });
+
   test('espresso command should accept device configuration options', async () => {
     mockGetCredentials.mockResolvedValue({ apiKey: 'test-api-key' });
     mockEspressoRun.mockResolvedValue({ success: true, runs: [] });

@@ -42,6 +42,7 @@ export interface MaestroCapabilities {
   throttle_network?: ThrottleNetwork;
   'testingbot.geoCountryCode'?: string;
   tunnelIdentifier?: string;
+  tunnel?: boolean;
   realDevice?: string;
   groups?: string[];
   googlePlayStore?: boolean;
@@ -161,6 +162,8 @@ export default class MaestroOptions {
   // Tunnel
   private _tunnel: boolean;
   private _tunnelIdentifier?: string;
+  // --no-tunnel: keep the run off every tunnel, including one already running on the account.
+  private _noTunnel: boolean;
   private _quiet: boolean;
   private _async: boolean;
   private _dryRun: boolean;
@@ -275,6 +278,12 @@ export default class MaestroOptions {
     }
     this._maestroVersion = options?.maestroVersion;
     this._tunnel = options?.tunnel ?? false;
+    this._noTunnel = options?.tunnel === false;
+    if (this._noTunnel && options?.tunnelIdentifier) {
+      throw new Error(
+        '--no-tunnel cannot be combined with --tunnel-identifier.',
+      );
+    }
     this._tunnelIdentifier =
       options?.tunnelIdentifier ??
       (this._tunnel
@@ -429,6 +438,10 @@ export default class MaestroOptions {
 
   public get tunnelIdentifier(): string | undefined {
     return this._tunnelIdentifier;
+  }
+
+  public get noTunnel(): boolean {
+    return this._noTunnel;
   }
 
   public get quiet(): boolean {
@@ -607,6 +620,7 @@ export default class MaestroOptions {
     if (this._geoCountryCode)
       caps['testingbot.geoCountryCode'] = this._geoCountryCode;
     if (this._tunnelIdentifier) caps.tunnelIdentifier = this._tunnelIdentifier;
+    if (this._noTunnel) caps.tunnel = false;
     if (realDevice) caps.realDevice = 'true';
     if (this._groups && this._groups.length > 0) caps.groups = this._groups;
     if (this._googlePlayStore) caps.googlePlayStore = true;
