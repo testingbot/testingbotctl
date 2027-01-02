@@ -133,6 +133,15 @@ export default class XCUITest extends BaseProvider<XCUITestOptions> {
     return true;
   }
 
+  /**
+   * Only with --real-device: without it, an .ipa is accepted as before and the
+   * API picks the device.
+   */
+  private checkRealDeviceBuild(): void {
+    if (!this.options.realDevice) return;
+    this.checkAppsFor([this.options.app], [this.options.getCapabilities()]);
+  }
+
   public async run(): Promise<XCUITestResult> {
     if (!(await this.validate())) {
       return {
@@ -145,6 +154,7 @@ export default class XCUITest extends BaseProvider<XCUITestOptions> {
 
     if (this.options.dryRun) {
       const capabilities = this.options.getCapabilities();
+      this.checkRealDeviceBuild();
       const xcuitestOptions = this.options.getXCUITestOptions();
       const metadata = this.options.metadata;
 
@@ -175,6 +185,8 @@ export default class XCUITest extends BaseProvider<XCUITestOptions> {
     }
 
     try {
+      this.checkRealDeviceBuild();
+
       // Quick connectivity check before starting uploads
       await this.ensureConnectivity();
 

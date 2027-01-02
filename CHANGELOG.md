@@ -10,6 +10,7 @@ All notable changes to `@testingbot/cli` are documented here. Releases are publi
 - Jenkins: the repository URL, branch, commit and pull request are detected and sent as run metadata, as for the other CI systems. On a pull request the PR's head commit is used, not the merge commit Jenkins makes.
 - `testingbot maestro --env-file <path>` and `--secret-env-file <path>` (repeatable): read `--env` and `--secret-env` variables from a `.env` file. The flags win over the files. In `.testingbot.yml` the paths are relative to that file.
 - `testingbot init --ci gitlab` and `--ci jenkins` write a pipeline that runs the tests and publishes the JUnit report. Each goes in a file of its own, so an existing `.gitlab-ci.yml` or `Jenkinsfile` is never changed.
+- `maestro`, `espresso` and `xcuitest` check before uploading, and with `--dry-run`, that the app can run on the requested device: the CPU architectures of an APK, and device versus simulator builds for iOS. Only combinations that cannot work are refused. `TESTINGBOT_SKIP_APP_CHECK=1` turns it off.
 
 ### Changed
 
