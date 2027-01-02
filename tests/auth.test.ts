@@ -20,6 +20,8 @@ describe('Auth', () => {
     process.env = { ...originalEnv };
     delete process.env.TB_KEY;
     delete process.env.TB_SECRET;
+    delete process.env.TESTINGBOT_KEY;
+    delete process.env.TESTINGBOT_SECRET;
   });
 
   afterAll(() => {
@@ -131,6 +133,7 @@ describe('Auth', () => {
     it.each([
       [{ apiKey: 'k', apiSecret: 's' }, {}, 'options'],
       [{}, { TB_KEY: 'k', TB_SECRET: 's' }, 'env'],
+      [{}, { TESTINGBOT_KEY: 'k', TESTINGBOT_SECRET: 's' }, 'env'],
       [{}, {}, 'file'],
     ])(
       'reports where the credentials came from (%j, %j)',
@@ -144,6 +147,29 @@ describe('Auth', () => {
         expect(resolved?.credentials.userName).toBe('k');
       },
     );
+
+    it('prefers TB_* when both pairs are set', async () => {
+      Object.assign(process.env, {
+        TB_KEY: 'tb-key',
+        TB_SECRET: 'tb-secret',
+        TESTINGBOT_KEY: 'other-key',
+        TESTINGBOT_SECRET: 'other-secret',
+      });
+      const resolved = await Auth.resolveCredentials();
+      expect(resolved?.credentials.userName).toBe('tb-key');
+      expect(resolved?.credentials.accessKey).toBe('tb-secret');
+    });
+
+    it('never mixes the two pairs', async () => {
+      Object.assign(process.env, {
+        TB_KEY: 'tb-key',
+        TESTINGBOT_KEY: 'other-key',
+        TESTINGBOT_SECRET: 'other-secret',
+      });
+      const resolved = await Auth.resolveCredentials();
+      expect(resolved?.credentials.userName).toBe('other-key');
+      expect(resolved?.credentials.accessKey).toBe('other-secret');
+    });
 
     it('returns null when nothing is configured', async () => {
       (fs.promises.readFile as jest.Mock).mockRejectedValue(

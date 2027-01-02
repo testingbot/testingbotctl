@@ -107,7 +107,7 @@ export const defaultDeps: DoctorDeps = {
 
 const SOURCE_LABEL: Record<CredentialSource, string> = {
   options: '--api-key / --api-secret',
-  env: 'TB_KEY / TB_SECRET',
+  env: 'TB_KEY / TB_SECRET or TESTINGBOT_KEY / TESTINGBOT_SECRET',
   file: '~/.testingbot',
 };
 

@@ -10,11 +10,38 @@ export interface AuthOptions {
 
 export type CredentialSource = 'options' | 'env' | 'file';
 
+/**
+ * Accepted environment variable pairs, in order of precedence. TB_* is this
+ * CLI's own; TESTINGBOT_* is what the other TestingBot tools use.
+ */
+const ENV_PAIRS = [
+  ['TB_KEY', 'TB_SECRET'],
+  ['TESTINGBOT_KEY', 'TESTINGBOT_SECRET'],
+] as const;
+
+/**
+ * The first pair with both variables set, or null. A key is never combined
+ * with the secret of another pair: they may belong to different accounts.
+ */
+export function envCredentials(
+  env: NodeJS.ProcessEnv = process.env,
+): { credentials: Credentials; names: readonly [string, string] } | null {
+  for (const names of ENV_PAIRS) {
+    const key = env[names[0]];
+    const secret = env[names[1]];
+    if (key && secret) {
+      return { credentials: new Credentials(key, secret), names };
+    }
+  }
+  return null;
+}
+
 export default class Auth {
   /**
    * Get credentials from multiple sources in order of precedence:
    * 1. CLI options (--api-key, --api-secret)
-   * 2. Environment variables (TB_KEY, TB_SECRET)
+   * 2. Environment variables (TB_KEY / TB_SECRET, then TESTINGBOT_KEY /
+   *    TESTINGBOT_SECRET)
    * 3. ~/.testingbot file
    */
   public static async getCredentials(
@@ -36,13 +63,9 @@ export default class Auth {
     }
 
     // 2. Check environment variables
-    const envKey = process.env.TB_KEY;
-    const envSecret = process.env.TB_SECRET;
-    if (envKey && envSecret) {
-      return {
-        credentials: new Credentials(envKey, envSecret),
-        source: 'env',
-      };
+    const fromEnv = envCredentials();
+    if (fromEnv) {
+      return { credentials: fromEnv.credentials, source: 'env' };
     }
 
     // 3. Fall back to ~/.testingbot file

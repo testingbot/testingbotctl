@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -195,6 +196,105 @@ describe('ciRepoMetadata', () => {
       branch: 'main',
       pullRequestId: '3',
       pullRequestUrl: 'https://github.com/acme/app/pull/3',
+    });
+  });
+
+  test('Jenkins freestyle job', () => {
+    expect(
+      ciRepoMetadata({
+        JENKINS_HOME: '/var/jenkins_home',
+        GIT_URL: 'git@github.com:acme/app.git',
+        GIT_COMMIT: SHA,
+        GIT_BRANCH: 'origin/feature/login',
+      }),
+    ).toEqual({
+      repoUrl: 'https://github.com/acme/app',
+      repoOwner: 'acme',
+      repoName: 'app',
+      commitSha: SHA,
+      branch: 'feature/login',
+    });
+  });
+
+  test('Jenkins detached checkout has no branch', () => {
+    expect(
+      ciRepoMetadata({
+        JENKINS_URL: 'https://ci.acme.corp/',
+        GIT_COMMIT: SHA,
+        GIT_BRANCH: 'detached',
+      }),
+    ).toEqual({ commitSha: SHA });
+  });
+
+  describe('Jenkins multibranch pull request', () => {
+    let dir: string;
+    const git = (...args: string[]) =>
+      execFileSync(
+        'git',
+        ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args],
+        { cwd: dir, encoding: 'utf8', stdio: 'pipe' },
+      ).trim();
+    const commit = (message: string) => {
+      git('commit', '-q', '--no-gpg-sign', '--allow-empty', '-m', message);
+      return git('rev-parse', 'HEAD');
+    };
+    const detect = (sha: string) =>
+      ciRepoMetadata({
+        JENKINS_URL: 'https://ci.acme.corp/',
+        WORKSPACE: dir,
+        GIT_URL: 'https://github.com/acme/app.git',
+        GIT_COMMIT: sha,
+        GIT_BRANCH: 'PR-12',
+        BRANCH_NAME: 'PR-12',
+        CHANGE_ID: '12',
+        CHANGE_BRANCH: 'feature/login',
+        CHANGE_URL: 'https://github.com/acme/app/pull/12',
+      });
+    let base: string;
+    let target: string;
+    let head: string;
+
+    beforeEach(() => {
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-env-'));
+      git('init', '-q');
+      base = commit('base');
+      target = commit('target');
+      git('checkout', '-q', '--detach', base);
+      head = commit('head');
+    });
+
+    afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+    test('uses the PR head, not the merge commit Jenkins made', () => {
+      git('merge', '-q', '--no-edit', '--no-gpg-sign', target);
+      const merge = git('rev-parse', 'HEAD');
+      expect(merge).not.toBe(head);
+      expect(detect(merge)).toEqual({
+        repoUrl: 'https://github.com/acme/app',
+        repoOwner: 'acme',
+        repoName: 'app',
+        commitSha: head,
+        branch: 'feature/login',
+        pullRequestId: '12',
+        pullRequestUrl: 'https://github.com/acme/app/pull/12',
+      });
+    });
+
+    test('keeps a PR head that is itself a merge', () => {
+      git(
+        'merge',
+        '-q',
+        '--no-gpg-sign',
+        '-m',
+        "Merge branch 'main' into feature/login",
+        target,
+      );
+      const merge = git('rev-parse', 'HEAD');
+      expect(detect(merge).commitSha).toBe(merge);
+    });
+
+    test('falls back to GIT_COMMIT when git does not know the commit', () => {
+      expect(detect(SHA).commitSha).toBe(SHA);
     });
   });
 });
