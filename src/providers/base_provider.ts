@@ -25,6 +25,7 @@ import {
   checkInternetConnectivity,
   formatConnectivityResults,
 } from '../utils/connectivity';
+import { checkApps } from '../utils/app_check';
 import { activeProxyFor, redactProxy } from '../utils/proxy';
 import { POLLING } from '../config/constants';
 import type {
@@ -841,6 +842,15 @@ export default abstract class BaseProvider<
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
     return `${minutes}m ${remainingSeconds}s`;
+  }
+
+  /** Refuses apps that cannot run on the requested devices; see checkApps. */
+  protected checkAppsFor(
+    files: Array<string | undefined>,
+    targets: Parameters<typeof checkApps>[1],
+  ): void {
+    const local = files.filter((file): file is string => Boolean(file));
+    for (const warning of checkApps(local, targets)) logger.warn(warning);
   }
 
   /**

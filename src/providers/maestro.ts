@@ -464,6 +464,10 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
       const capabilities = this.options.getCapabilitiesList(
         this.detectedPlatform,
       );
+      this.checkAppsFor(
+        [this.appPath, ...this.options.otherApps],
+        capabilities,
+      );
       const maestroOptions = this.options.getMaestroOptions();
       const metadata = this.options.metadata;
 
@@ -578,6 +582,10 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
 
       setTitle('maestro · uploading app');
       try {
+        this.checkAppsFor(
+          [this.appPath, ...this.options.otherApps],
+          this.options.getCapabilitiesList(this.detectedPlatform),
+        );
         await this.uploadApp();
       } finally {
         await this.cleanupAppTemp();

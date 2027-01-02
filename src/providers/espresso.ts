@@ -154,6 +154,10 @@ export default class Espresso extends BaseProvider<EspressoOptions> {
 
     if (this.options.dryRun) {
       const capabilities = this.options.getCapabilities();
+      this.checkAppsFor(
+        [this.options.app, this.options.testApp],
+        [capabilities],
+      );
       const espressoOptions = this.options.getEspressoOptions();
       const metadata = this.options.metadata;
 
@@ -185,6 +189,10 @@ export default class Espresso extends BaseProvider<EspressoOptions> {
 
     try {
       setTitle('espresso');
+      this.checkAppsFor(
+        [this.options.app, this.options.testApp],
+        [this.options.getCapabilities()],
+      );
       // Quick connectivity check before starting uploads
       await this.ensureConnectivity();
 

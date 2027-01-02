@@ -838,6 +838,8 @@ Use `--quiet` to suppress progress output.
 
 Before uploading, `--device` and `--device-matrix` names are checked against the device catalog, so a typo fails right away with a suggestion ("Did you mean "Pixel 9"?"). Wildcards and regular expressions are not checked. Set `TESTINGBOT_SKIP_DEVICE_CHECK=1` to skip the check.
 
+The app is checked too, also with `--dry-run`: an APK whose native code cannot run on the requested Android version (for example ARM-only on an Android 10 emulator; emulators with Android 11 and newer translate ARM code), an iOS simulator build on a real device, or (`maestro`) a device build on a simulator is refused before the upload. Set `TESTINGBOT_SKIP_APP_CHECK=1` to skip this check.
+
 ### Terminal features
 
 Where the terminal supports them, links are clickable (iTerm2, WezTerm, Ghostty, kitty, Windows Terminal, VS Code, GNOME Terminal…), progress shows on the tab or taskbar (Windows Terminal, Ghostty, iTerm2), and a run that took longer than a minute ends with a desktop notification (iTerm2, Ghostty, WezTerm, kitty) or the terminal bell. None of this is written in CI or when output is piped. Settings:
