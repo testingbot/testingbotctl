@@ -9,6 +9,10 @@ All notable changes to `@testingbot/cli` are documented here. Releases are publi
 - `TESTINGBOT_KEY` and `TESTINGBOT_SECRET` are accepted as credentials, as in the other TestingBot tools. `TB_KEY` and `TB_SECRET` win when both pairs are set.
 - Jenkins: the repository URL, branch, commit and pull request are detected and sent as run metadata, as for the other CI systems. On a pull request the PR's head commit is used, not the merge commit Jenkins makes.
 
+### Fixed
+
+- `--download-artifacts` and `testingbot artifacts`: files are streamed to disk, and a download only fails when no data arrives for 60 seconds. Before, each file was held in memory and given up on after 60 seconds in total, so a long video on a slow connection never downloaded.
+
 ## 1.7.0 - 2026-12-16
 
 ### Added

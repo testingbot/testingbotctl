@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import logger from '../logger';
 import utils from '../utils';
+import { downloadToFile } from './download';
 import Credentials from '../models/credentials';
 import { HTTP } from '../config/constants';
 
@@ -85,26 +86,6 @@ async function fetchAssets(
   }
 }
 
-async function downloadFile(url: string, filePath: string): Promise<void> {
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const response = await axios.get(url, {
-        responseType: 'arraybuffer',
-        timeout: 60000,
-      });
-      await fs.promises.writeFile(filePath, response.data);
-      return;
-    } catch (error) {
-      lastError = error;
-      const status = axios.isAxiosError(error) ? error.response?.status : 0;
-      if (status && status >= 400 && status < 500) break;
-      if (attempt < 3) await sleep(1000 * attempt);
-    }
-  }
-  throw lastError;
-}
-
 /** Downloads one session's assets into `dir`; returns how many files landed. */
 async function saveAssets(
   assets: TestAssets,
@@ -129,7 +110,7 @@ async function saveAssets(
     const target = path.join(dir, relative);
     await fs.promises.mkdir(path.dirname(target), { recursive: true });
     try {
-      await downloadFile(url, target);
+      await downloadToFile(url, target);
       saved++;
       if (!quiet) logger.info(`    Downloaded ${relative}`);
     } catch (error) {

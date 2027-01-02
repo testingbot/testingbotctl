@@ -30,6 +30,7 @@ import {
 import { setTitle } from '../ui/terminal-title';
 import { linkUrl } from '../ui/terminal';
 import { HTTP, SOCKET } from '../config/constants';
+import { downloadToFile } from '../utils/download';
 import { maskSecretEnv } from '../utils/secret_env';
 
 const execFileAsync = promisify(execFile);
@@ -4451,64 +4452,6 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
     );
   }
 
-  private async downloadFile(
-    url: string,
-    filePath: string,
-    retries = 3,
-  ): Promise<void> {
-    let lastError: unknown;
-
-    for (let attempt = 1; attempt <= retries; attempt++) {
-      try {
-        const response = await axios.get(url, {
-          responseType: 'arraybuffer',
-          timeout: 60000, // 60 second timeout for large files
-        });
-
-        await fs.promises.writeFile(filePath, response.data);
-        return;
-      } catch (error) {
-        lastError = error;
-
-        // Don't retry on 4xx errors (client errors like 403, 404)
-        if (axios.isAxiosError(error) && error.response?.status) {
-          const status = error.response.status;
-          if (status >= 400 && status < 500) {
-            break;
-          }
-        }
-
-        // Wait before retrying (exponential backoff)
-        if (attempt < retries) {
-          await this.sleep(1000 * attempt);
-        }
-      }
-    }
-
-    // Extract detailed error message
-    let errorDetail = '';
-    if (axios.isAxiosError(lastError)) {
-      if (lastError.response) {
-        errorDetail = `HTTP ${lastError.response.status}: ${lastError.response.statusText}`;
-      } else if (lastError.code) {
-        errorDetail = lastError.code;
-      } else if (lastError.message) {
-        errorDetail = lastError.message;
-      }
-    } else if (lastError instanceof Error) {
-      errorDetail = lastError.message;
-    } else if (lastError) {
-      errorDetail = String(lastError);
-    }
-
-    throw new TestingBotError(
-      `Failed to download file${errorDetail ? `: ${errorDetail}` : ''}`,
-      {
-        cause: lastError,
-      },
-    );
-  }
-
   private async generateArtifactZipName(outputDir: string): Promise<string> {
     if (!this.options.name) {
       // Generate unique name with timestamp
@@ -4580,7 +4523,7 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
         const logPath = path.join(logsDir, logFileName);
 
         try {
-          await this.downloadFile(logUrl, logPath);
+          await downloadToFile(logUrl, logPath);
           if (!this.options.quiet) {
             logger.info(`    Downloaded log: ${logFileName}`);
           }
@@ -4598,7 +4541,7 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
 
       const videoPath = path.join(videoDir, 'video.mp4');
       try {
-        await this.downloadFile(assets.video, videoPath);
+        await downloadToFile(assets.video, videoPath);
         if (!this.options.quiet) {
           logger.info(`    Downloaded video: video.mp4`);
         }
@@ -4623,7 +4566,7 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
         const screenshotPath = path.join(screenshotsDir, screenshotFileName);
 
         try {
-          await this.downloadFile(screenshotUrl, screenshotPath);
+          await downloadToFile(screenshotUrl, screenshotPath);
           if (!this.options.quiet) {
             logger.info(`    Downloaded screenshot: ${screenshotFileName}`);
           }
@@ -4649,7 +4592,7 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
     const outputDir = path.join(targetDir, 'maestro-output');
     const archive = path.join(targetDir, 'maestro-output.tar');
     try {
-      await this.downloadFile(url, archive);
+      await downloadToFile(url, archive);
       await fs.promises.mkdir(outputDir, { recursive: true });
       await execFileAsync('tar', ['-xf', archive, '-C', outputDir], {
         timeout: 120000,
