@@ -2,6 +2,7 @@ import axios from 'axios';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import Credentials from '../../src/models/credentials';
 import {
   downloadSessionArtifacts,
@@ -31,7 +32,7 @@ describe('downloadSessionArtifacts', () => {
           },
         };
       }
-      return { data: Buffer.from(`bytes of ${url}`) };
+      return { data: Readable.from([`bytes of ${url}`]) };
     });
   });
 
@@ -98,7 +99,7 @@ describe('downloadSessionArtifacts', () => {
               : { assets_available: true, video: 'https://cdn.test/v.mp4' },
         };
       }
-      return { data: Buffer.from('video') };
+      return { data: Readable.from(['video']) };
     });
 
     const zip = await downloadSessionArtifacts({

@@ -5,6 +5,7 @@ import axios from 'axios';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { execFileSync } from 'node:child_process';
 
 // Real files and a real tar: the bundle the node uploads (vm packMaestroOutput)
@@ -38,7 +39,7 @@ describe('--maestro-output', () => {
     (axios.get as jest.Mock).mockReset();
     (axios.get as jest.Mock).mockImplementation((url: string) =>
       Promise.resolve({
-        data: url.endsWith('.tar') ? bundle : Buffer.from('log'),
+        data: Readable.from([url.endsWith('.tar') ? bundle : 'log']),
       }),
     );
     jest.spyOn(console, 'log').mockImplementation(() => {});
@@ -86,9 +87,9 @@ describe('--maestro-output', () => {
   });
 
   it('reports a bundle that is not a tar without failing the download', async () => {
-    (axios.get as jest.Mock).mockResolvedValue({
-      data: Buffer.from('not a tar'),
-    });
+    (axios.get as jest.Mock).mockImplementation(() =>
+      Promise.resolve({ data: Readable.from(['not a tar']) }),
+    );
 
     await maestro(true)['downloadAssetBundle'](assets, sandbox);
 

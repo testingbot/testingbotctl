@@ -1,3 +1,4 @@
+import { downloadToFile } from '../../src/utils/download';
 import Maestro, {
   MaestroSocketMessage,
   MaestroFlowInfo,
@@ -83,6 +84,8 @@ jest.mock('node:fs', () => ({
   })),
   createReadStream: jest.fn(),
 }));
+
+jest.mock('../../src/utils/download', () => ({ downloadToFile: jest.fn() }));
 
 describe('Maestro', () => {
   let maestro: Maestro;
@@ -2872,28 +2875,6 @@ describe('Maestro', () => {
       expect(result.assets_synced).toBe(true);
     });
 
-    it('should download file from URL', async () => {
-      const mockFileContent = Buffer.from('test file content');
-      axios.get = jest.fn().mockResolvedValueOnce({ data: mockFileContent });
-      fs.promises.writeFile = jest.fn().mockResolvedValueOnce(undefined);
-
-      await maestro['downloadFile'](
-        'https://example.com/file.txt',
-        '/path/to/file.txt',
-      );
-
-      expect(axios.get).toHaveBeenCalledWith(
-        'https://example.com/file.txt',
-        expect.objectContaining({
-          responseType: 'arraybuffer',
-        }),
-      );
-      expect(fs.promises.writeFile).toHaveBeenCalledWith(
-        '/path/to/file.txt',
-        mockFileContent,
-      );
-    });
-
     it('should download logs, video, and screenshots into the right subdirs', async () => {
       const assets = {
         logs: {
@@ -2909,8 +2890,6 @@ describe('Maestro', () => {
       const targetDir = path.join(path.sep, 'tmp', 'run_42');
 
       fs.promises.mkdir = jest.fn().mockResolvedValue(undefined);
-      fs.promises.writeFile = jest.fn().mockResolvedValue(undefined);
-      axios.get = jest.fn().mockResolvedValue({ data: Buffer.from('content') });
 
       await maestro['downloadAssetBundle'](assets, targetDir);
 
@@ -2927,7 +2906,7 @@ describe('Maestro', () => {
         { recursive: true },
       );
 
-      const fetchedUrls = (axios.get as jest.Mock).mock.calls.map(
+      const fetchedUrls = (downloadToFile as jest.Mock).mock.calls.map(
         (call) => call[0],
       );
       expect(fetchedUrls).toEqual(
@@ -2940,8 +2919,8 @@ describe('Maestro', () => {
         ]),
       );
 
-      const writtenPaths = (fs.promises.writeFile as jest.Mock).mock.calls.map(
-        (call) => call[0],
+      const writtenPaths = (downloadToFile as jest.Mock).mock.calls.map(
+        (call) => call[1],
       );
       expect(writtenPaths).toEqual(
         expect.arrayContaining([
