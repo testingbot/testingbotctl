@@ -20,6 +20,8 @@ All notable changes to `@testingbot/cli` are documented here. Releases are publi
 ### Fixed
 
 - `--download-artifacts` and `testingbot artifacts`: files are streamed to disk, and a download only fails when no data arrives for 60 seconds. Before, each file was held in memory and given up on after 60 seconds in total, so a long video on a slow connection never downloaded.
+- Windows: links are opened without going through `cmd`, which could run part of a URL with special characters as a command.
+- Updated dependencies with known vulnerabilities, including axios, ws, js-yaml and minimatch.
 
 ## 1.7.0 - 2026-12-16
 

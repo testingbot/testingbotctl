@@ -13,9 +13,8 @@ export async function openUrl(url: string): Promise<boolean> {
     if (process.platform === 'darwin') {
       await execFileAsync('open', [url]);
     } else if (process.platform === 'win32') {
-      // `start` takes the first quoted argument (Node quotes '' as "") as the
-      // window title; an unquoted & would end the cmd command.
-      await execFileAsync('cmd', ['/c', 'start', '', url.replace(/&/g, '^&')]);
+      // Not `cmd /c start`: cmd would run what follows a | or & in the URL.
+      await execFileAsync('rundll32', ['url.dll,FileProtocolHandler', url]);
     } else {
       await execFileAsync('xdg-open', [url]);
     }
