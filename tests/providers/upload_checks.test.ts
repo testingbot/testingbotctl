@@ -60,6 +60,31 @@ describe('checks before uploading', () => {
     expect(axios.post).not.toHaveBeenCalled();
   });
 
+  test('maestro lists the mistakes in all flows that run', async () => {
+    fs.writeFileSync(
+      flow,
+      'appId: com.example\n---\n- lanchApp\n- runFlow: sub/login.yaml\n- runFlow: gone.yaml\n',
+    );
+    fs.mkdirSync(path.join(dir, 'sub'));
+    // Refers back to the flow that runs it, which must not loop.
+    fs.writeFileSync(
+      path.join(dir, 'sub/login.yaml'),
+      'appId: com.example\n---\n- tapOnn: Login\n- runFlow: ../flow.yaml\n',
+    );
+    const problems =
+      /Found 2 problems[^]*flow\.yaml:3:3 Unknown command "lanchApp"[^]*login\.yaml:3:3 Unknown command "tapOnn"/;
+    await expect(maestro({ dryRun: true }).run()).rejects.toThrow(problems);
+    expect((await maestro({}).run()).error).toMatch(problems);
+    expect(axios.post).not.toHaveBeenCalled();
+
+    process.env.TESTINGBOT_SKIP_FLOW_CHECK = '1';
+    try {
+      expect((await maestro({ dryRun: true }).run()).outcome).toBe('dry-run');
+    } finally {
+      delete process.env.TESTINGBOT_SKIP_FLOW_CHECK;
+    }
+  });
+
   test('xcuitest checks the build only with --real-device', async () => {
     const run = (realDevice: boolean) =>
       new XCUITest(

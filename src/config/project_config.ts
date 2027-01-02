@@ -116,7 +116,7 @@ export function loadProjectConfig(file: string): ProjectConfig {
   return { file, dir: path.dirname(file), commands };
 }
 
-function closest(key: string, candidates: string[]): string | undefined {
+export function closest(key: string, candidates: string[]): string | undefined {
   let best: { name: string; d: number } | undefined;
   for (const name of candidates) {
     const d = editDistance(key.toLowerCase(), name.toLowerCase());

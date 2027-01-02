@@ -13,6 +13,7 @@ import archiver from 'archiver';
 import { io, Socket } from 'socket.io-client';
 import { proxyAgent } from '../utils/proxy';
 import TestingBotError from '../models/testingbot_error';
+import { checkFlow } from '../utils/flow_check';
 import utils from '../utils';
 import { detectPlatformFromFile } from '../utils/file-type-detector';
 import pc from 'picocolors';
@@ -164,6 +165,8 @@ export interface DuplicateFlowReference {
   // Resolved paths of the top-level flow(s) that invoke it via runFlow.
   referencedBy: string[];
 }
+
+type CollectedFlows = NonNullable<Awaited<ReturnType<Maestro['collectFlows']>>>;
 
 export default class Maestro extends BaseProvider<MaestroOptions> {
   protected readonly URL = 'https://api.testingbot.com/v1/app-automate/maestro';
@@ -473,6 +476,7 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
 
       // Process flows to show actual zip structure
       const flowResult = await this.collectFlows();
+      await this.checkFlowSyntax(flowResult);
 
       const otherApps = this.options.otherApps;
       const otherAppPaths = otherApps.filter((v) => !Maestro.isOtherAppUrl(v));
@@ -570,6 +574,10 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
       // Quick connectivity check before starting uploads
       await this.ensureConnectivity();
 
+      // Before the app, so a typo in a flow doesn't cost an app upload.
+      const flows = await this.collectFlows();
+      await this.checkFlowSyntax(flows);
+
       // Download --app-url / extract .tar.gz so detection and upload see a
       // plain local app.
       setTitle('maestro · preparing app');
@@ -605,7 +613,7 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
         logger.info('Uploading Maestro Flows');
       }
       setTitle('maestro · uploading flows');
-      await this.uploadFlows();
+      await this.uploadFlows(flows);
 
       if (this.options.tunnel && this.options.async) {
         throw new TestingBotError(
@@ -1208,8 +1216,50 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
     return { allFlowFiles, topLevelFlowFiles: survivingTopLevel, baseDir };
   }
 
-  private async uploadFlows() {
-    const result = await this.collectFlows();
+  /**
+   * Checks the flows that will run, and the flows they run with runFlow, for
+   * mistakes Maestro would refuse. A single .zip is not looked into.
+   */
+  private async checkFlowSyntax(flows: CollectedFlows | null): Promise<void> {
+    if (!flows || process.env.TESTINGBOT_SKIP_FLOW_CHECK) return;
+    const queue = flows.topLevelFlowFiles.map((file) => path.resolve(file));
+    const seen = new Set(queue);
+    const errors: string[] = [];
+    for (const file of queue) {
+      const text = await fs.promises.readFile(file, 'utf-8').catch(() => null);
+      // Missing files have their own warning.
+      if (text === null) continue;
+      const check = checkFlow(text, this.options.maestroVersion);
+      const relative = path.relative(process.cwd(), file);
+      const shown = relative.startsWith('..') ? file : relative;
+      check.problems.sort((a, b) => a.line - b.line || a.column - b.column);
+      for (const { line, column, message, severity } of check.problems) {
+        const problem = `${shown}:${line}:${column} ${message}`;
+        if (severity === 'error') errors.push(problem);
+        else logger.warn(problem);
+      }
+      for (const reference of check.flowReferences) {
+        const target = path.resolve(path.dirname(file), reference);
+        if (!seen.has(target)) {
+          seen.add(target);
+          queue.push(target);
+        }
+      }
+    }
+    if (errors.length > 0) {
+      throw new TestingBotError(
+        [
+          `Found ${errors.length} problem${errors.length === 1 ? '' : 's'} in your flows:`,
+          ...errors.map((error) => `  ${error}`),
+          'Set TESTINGBOT_SKIP_FLOW_CHECK=1 to skip this check.',
+        ].join('\n'),
+      );
+    }
+  }
+
+  private async uploadFlows(collected?: CollectedFlows | null) {
+    const result =
+      collected === undefined ? await this.collectFlows() : collected;
 
     if (result === null) {
       // Single zip file - upload directly
