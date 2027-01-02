@@ -77,7 +77,7 @@ This opens your browser for authentication. After logging in, your credentials a
 ### Other Methods
 
 - **Command-line options**: `--api-key` and `--api-secret`
-- **Environment variables**: `TB_KEY` and `TB_SECRET`
+- **Environment variables**: `TB_KEY` and `TB_SECRET`, or `TESTINGBOT_KEY` and `TESTINGBOT_SECRET` (`TB_*` wins when both pairs are set)
 - **Config file**: Create `~/.testingbot` with content `key:secret`
 
 Command-line options win over the environment variables, which win over the file.
@@ -87,7 +87,7 @@ Command-line options win over the environment variables, which win over the file
 ```sh
 testingbot whoami          # account, plan, minutes left, concurrency, and which credentials are used
 testingbot whoami --json
-testingbot logout          # deletes ~/.testingbot (TB_KEY / TB_SECRET are not touched)
+testingbot logout          # deletes ~/.testingbot (environment variables are not touched)
 ```
 
 ### List devices
@@ -802,7 +802,7 @@ testingbot xcuitest app.ipa app-test.zip \
 
 ### CI/CD Metadata
 
-`maestro`, `espresso` and `xcuitest` all take `--branch`, `--commit-sha`, `--pull-request-id`, `--pr-url`, `--repo-owner`, `--repo-name` and `-m, --metadata <KEY=VALUE>` (repeatable). Inside GitHub Actions, GitLab CI, Bitbucket Pipelines, Azure Pipelines or CircleCI, the repository URL, branch, commit and pull request are read from the CI environment, so the dashboard links the run to them on whichever host the repository lives (GitHub, GitLab, Bitbucket, Azure Repos or self-hosted). Any flag overrides what was detected.
+`maestro`, `espresso` and `xcuitest` all take `--branch`, `--commit-sha`, `--pull-request-id`, `--pr-url`, `--repo-owner`, `--repo-name` and `-m, --metadata <KEY=VALUE>` (repeatable). Inside GitHub Actions, GitLab CI, Bitbucket Pipelines, Azure Pipelines, CircleCI or Jenkins, the repository URL, branch, commit and pull request are read from the CI environment, so the dashboard links the run to them on whichever host the repository lives (GitHub, GitLab, Bitbucket, Azure Repos or self-hosted). Any flag overrides what was detected. Jenkins sets these variables in declarative and freestyle jobs; in a scripted pipeline, pass on what `checkout scm` returns (`GIT_URL`, `GIT_COMMIT`, `GIT_BRANCH`) with `withEnv`.
 
 `testingbot maestro --cancel-previous` uses this context to cancel the runs of a previous push: your queued or running Maestro runs with the same repository and the same pull request (or branch) but a different commit. Runs on the same commit, such as the iOS and Android jobs of one pipeline, keep running.
 

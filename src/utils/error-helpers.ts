@@ -70,7 +70,7 @@ const STATUS_CODE_MESSAGES: Record<number, StatusCodeConfig> = {
     troubleshooting: [
       'Run "testingbot login" to authenticate via browser',
       'Use --api-key and --api-secret command line options',
-      'Set TB_KEY and TB_SECRET environment variables',
+      'Set TB_KEY and TB_SECRET (or TESTINGBOT_KEY and TESTINGBOT_SECRET) environment variables',
       'Create ~/.testingbot file with content: key:secret',
     ],
   },

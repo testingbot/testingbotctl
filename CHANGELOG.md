@@ -2,6 +2,13 @@
 
 All notable changes to `@testingbot/cli` are documented here. Releases are published to npm from GitHub releases.
 
+## Unreleased
+
+### Added
+
+- `TESTINGBOT_KEY` and `TESTINGBOT_SECRET` are accepted as credentials, as in the other TestingBot tools. `TB_KEY` and `TB_SECRET` win when both pairs are set.
+- Jenkins: the repository URL, branch, commit and pull request are detected and sent as run metadata, as for the other CI systems. On a pull request the PR's head commit is used, not the merge commit Jenkins makes.
+
 ## 1.7.0 - 2026-12-16
 
 ### Added

@@ -1061,7 +1061,7 @@ describe('TestingBotCTL CLI', () => {
       'No TestingBot credentials found. Please authenticate using one of these methods:\n' +
         '  1. Run "testingbot login" to authenticate via browser (recommended)\n' +
         '  2. Use --api-key and --api-secret options\n' +
-        '  3. Set TB_KEY and TB_SECRET environment variables\n' +
+        '  3. Set TB_KEY and TB_SECRET (or TESTINGBOT_KEY and TESTINGBOT_SECRET) environment variables\n' +
         '  4. Create ~/.testingbot file with content: key:secret',
     );
   });
@@ -1086,7 +1086,7 @@ describe('TestingBotCTL CLI', () => {
       'No TestingBot credentials found. Please authenticate using one of these methods:\n' +
         '  1. Run "testingbot login" to authenticate via browser (recommended)\n' +
         '  2. Use --api-key and --api-secret options\n' +
-        '  3. Set TB_KEY and TB_SECRET environment variables\n' +
+        '  3. Set TB_KEY and TB_SECRET (or TESTINGBOT_KEY and TESTINGBOT_SECRET) environment variables\n' +
         '  4. Create ~/.testingbot file with content: key:secret',
     );
   });
@@ -1113,7 +1113,7 @@ describe('TestingBotCTL CLI', () => {
       'No TestingBot credentials found. Please authenticate using one of these methods:\n' +
         '  1. Run "testingbot login" to authenticate via browser (recommended)\n' +
         '  2. Use --api-key and --api-secret options\n' +
-        '  3. Set TB_KEY and TB_SECRET environment variables\n' +
+        '  3. Set TB_KEY and TB_SECRET (or TESTINGBOT_KEY and TESTINGBOT_SECRET) environment variables\n' +
         '  4. Create ~/.testingbot file with content: key:secret',
     );
   });

@@ -12,6 +12,7 @@
  * Explicit CLI flags always win over anything detected here.
  */
 
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
 export interface CiRepoMetadata {
@@ -156,6 +157,54 @@ function circleci(env: Env): CiRepoMetadata {
   };
 }
 
+/**
+ * Multibranch PR builds can check out the PR merged with its target. Jenkins
+ * makes that merge locally (it checks out the PR head and merges the target
+ * into it), so GIT_COMMIT then exists on no Git host and no variable holds the
+ * real head. Returns the merge's first parent, or `commit` itself when it is
+ * not such a merge or git cannot tell.
+ */
+function jenkinsPrHead(commit: string, cwd: string | undefined): string {
+  try {
+    const [parents, subject] = execFileSync(
+      'git',
+      ['log', '-1', '--format=%P%n%s', '--end-of-options', commit],
+      { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    ).split('\n');
+    const [head, target] = parents.split(' ');
+    return target && subject === `Merge commit '${target}' into HEAD`
+      ? head
+      : commit;
+  } catch {
+    return commit;
+  }
+}
+
+function jenkins(env: Env): CiRepoMetadata {
+  // The Git plugin numbers the URLs when a job has several remotes.
+  const repoUrl = webRepoUrl(env.GIT_URL || env.GIT_URL_1);
+  // CHANGE_* is set for pull requests in multibranch pipelines, where
+  // BRANCH_NAME is a job name such as "PR-12". GIT_BRANCH has the remote in it.
+  const isPr = !!env.CHANGE_ID;
+  const gitBranch = env.GIT_BRANCH?.replace(
+    /^(refs\/heads\/|(refs\/remotes\/)?origin\/)/,
+    '',
+  );
+  return {
+    repoUrl,
+    ...githubOwnerName(repoUrl),
+    commitSha:
+      isPr && env.GIT_COMMIT
+        ? jenkinsPrHead(env.GIT_COMMIT, env.WORKSPACE)
+        : env.GIT_COMMIT,
+    branch: isPr
+      ? env.CHANGE_BRANCH
+      : env.BRANCH_NAME || (gitBranch === 'detached' ? undefined : gitBranch),
+    pullRequestId: env.CHANGE_ID,
+    pullRequestUrl: env.CHANGE_URL,
+  };
+}
+
 /** Detects the CI system from `env` and returns what it knows; {} outside CI. */
 export function ciRepoMetadata(env: Env = process.env): CiRepoMetadata {
   let detected: CiRepoMetadata = {};
@@ -165,6 +214,8 @@ export function ciRepoMetadata(env: Env = process.env): CiRepoMetadata {
   else if (env.TF_BUILD?.toLowerCase() === 'true')
     detected = azurePipelines(env);
   else if (env.CIRCLECI === 'true') detected = circleci(env);
+  // JENKINS_URL is only set once the admin has configured the server's URL.
+  else if (env.JENKINS_URL || env.JENKINS_HOME) detected = jenkins(env);
 
   const result: CiRepoMetadata = {};
   for (const [key, value] of Object.entries(detected)) {

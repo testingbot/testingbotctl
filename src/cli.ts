@@ -1,7 +1,7 @@
 import { Command, InvalidArgumentError, Option } from 'commander';
 import pc from 'picocolors';
 import logger, { enableDebugLogging } from './logger';
-import Auth from './auth';
+import Auth, { envCredentials } from './auth';
 import Espresso from './providers/espresso';
 import EspressoOptions, {
   TestSize,
@@ -106,7 +106,7 @@ async function requireCredentials(args: {
       'No TestingBot credentials found. Please authenticate using one of these methods:\n' +
         '  1. Run "testingbot login" to authenticate via browser (recommended)\n' +
         '  2. Use --api-key and --api-secret options\n' +
-        '  3. Set TB_KEY and TB_SECRET environment variables\n' +
+        '  3. Set TB_KEY and TB_SECRET (or TESTINGBOT_KEY and TESTINGBOT_SECRET) environment variables\n' +
         '  4. Create ~/.testingbot file with content: key:secret',
     );
   }
@@ -791,7 +791,7 @@ program
           'No TestingBot credentials found. Please authenticate using one of these methods:\n' +
             '  1. Run "testingbot login" to authenticate via browser (recommended)\n' +
             '  2. Use --api-key and --api-secret options\n' +
-            '  3. Set TB_KEY and TB_SECRET environment variables\n' +
+            '  3. Set TB_KEY and TB_SECRET (or TESTINGBOT_KEY and TESTINGBOT_SECRET) environment variables\n' +
             '  4. Create ~/.testingbot file with content: key:secret',
         );
       }
@@ -1225,7 +1225,7 @@ program
           'No TestingBot credentials found. Please authenticate using one of these methods:\n' +
             '  1. Run "testingbot login" to authenticate via browser (recommended)\n' +
             '  2. Use --api-key and --api-secret options\n' +
-            '  3. Set TB_KEY and TB_SECRET environment variables\n' +
+            '  3. Set TB_KEY and TB_SECRET (or TESTINGBOT_KEY and TESTINGBOT_SECRET) environment variables\n' +
             '  4. Create ~/.testingbot file with content: key:secret',
         );
       }
@@ -1511,7 +1511,7 @@ program
           'No TestingBot credentials found. Please authenticate using one of these methods:\n' +
             '  1. Run "testingbot login" to authenticate via browser (recommended)\n' +
             '  2. Use --api-key and --api-secret options\n' +
-            '  3. Set TB_KEY and TB_SECRET environment variables\n' +
+            '  3. Set TB_KEY and TB_SECRET (or TESTINGBOT_KEY and TESTINGBOT_SECRET) environment variables\n' +
             '  4. Create ~/.testingbot file with content: key:secret',
         );
       }
@@ -2051,9 +2051,10 @@ program
           ? `Removed ${CREDENTIALS_FILE}.`
           : `No saved credentials (${CREDENTIALS_FILE} does not exist).`,
       );
-      if (process.env.TB_KEY && process.env.TB_SECRET) {
+      const fromEnv = envCredentials();
+      if (fromEnv) {
         logger.warn(
-          'TB_KEY and TB_SECRET are still set in your environment, so commands keep using those credentials.',
+          `${fromEnv.names.join(' and ')} are still set in your environment, so commands keep using those credentials.`,
         );
       }
     } catch (err) {
@@ -2064,7 +2065,7 @@ program
 
 const CREDENTIAL_SOURCE_LABELS = {
   options: '--api-key / --api-secret',
-  env: 'TB_KEY / TB_SECRET environment variables',
+  env: 'TB_KEY / TB_SECRET or TESTINGBOT_KEY / TESTINGBOT_SECRET environment variables',
   file: CREDENTIALS_FILE,
 } as const;
 
