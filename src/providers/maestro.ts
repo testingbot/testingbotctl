@@ -31,7 +31,7 @@ import { setTitle } from '../ui/terminal-title';
 import { linkUrl } from '../ui/terminal';
 import { HTTP, SOCKET } from '../config/constants';
 import { downloadToFile } from '../utils/download';
-import { maskSecretEnv } from '../utils/secret_env';
+import { maskEnv } from '../utils/secret_env';
 
 const execFileAsync = promisify(execFile);
 
@@ -509,12 +509,9 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
         ],
         runPayload: {
           capabilities,
-          // Never print --secret-env values, not even in a dry run.
+          // Never print environment values, not even in a dry run.
           ...(maestroOptions && {
-            maestroOptions: maskSecretEnv(
-              maestroOptions,
-              this.options.secretEnvKeys,
-            ),
+            maestroOptions: maskEnv(maestroOptions),
           }),
           ...(this.options.shardSplit && {
             shardSplit: this.options.shardSplit,
@@ -2663,14 +2660,9 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
         utils.checkForUpdate(latestVersion);
 
         if (this.options.debug) {
-          // The API already masks secret env values in `options.env`; mask
-          // again locally so a server regression cannot leak them here.
+          // The API returns -e values in `options.env` in plain text.
           logger.debug(
-            `API response: ${JSON.stringify(
-              maskSecretEnv(response.data, this.options.secretEnvKeys),
-              null,
-              2,
-            )}`,
+            `API response: ${JSON.stringify(maskEnv(response.data), null, 2)}`,
           );
         }
 
@@ -3740,7 +3732,9 @@ export default class Maestro extends BaseProvider<MaestroOptions> {
           },
         });
         if (this.options.debug) {
-          logger.debug(`Project list: ${JSON.stringify(response.data)}`);
+          logger.debug(
+            `Project list: ${JSON.stringify(maskEnv(response.data))}`,
+          );
         }
         return response.data;
       });

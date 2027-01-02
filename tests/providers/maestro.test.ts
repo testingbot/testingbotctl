@@ -896,7 +896,7 @@ describe('Maestro', () => {
         .map((call) => String(call[0]))
         .join('\n');
       expect(logged).toContain('API response:');
-      expect(logged).toContain('https://staging.example.com');
+      expect(logged).toContain('"API_URL": "***"');
       expect(logged).toContain('"API_KEY": "***"');
       expect(logged).not.toContain('s3cretValue123');
       debugSpy.mockRestore();
@@ -8033,7 +8033,7 @@ onFlowStart:
       );
     });
 
-    it('dry run prints the request payload with secret env values masked', async () => {
+    it('dry run prints the request payload with env values masked', async () => {
       const m = new Maestro(
         mockCredentials,
         reuseOptions({
@@ -8049,7 +8049,7 @@ onFlowStart:
       expect(result.outcome).toBe('dry-run');
       const summary = (m['printDryRunSummary'] as jest.Mock).mock.calls[0][0];
       expect(summary.runPayload.maestroOptions).toEqual({
-        env: { API_URL: 'https://staging.example.com' },
+        env: { API_URL: '***' },
         secretEnv: { API_KEY: '***' },
       });
       expect(JSON.stringify(summary)).not.toContain('s3cretValue123');

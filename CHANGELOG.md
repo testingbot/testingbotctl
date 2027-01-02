@@ -8,6 +8,11 @@ All notable changes to `@testingbot/cli` are documented here. Releases are publi
 
 - `TESTINGBOT_KEY` and `TESTINGBOT_SECRET` are accepted as credentials, as in the other TestingBot tools. `TB_KEY` and `TB_SECRET` win when both pairs are set.
 - Jenkins: the repository URL, branch, commit and pull request are detected and sent as run metadata, as for the other CI systems. On a pull request the PR's head commit is used, not the merge commit Jenkins makes.
+- `testingbot maestro --env-file <path>` and `--secret-env-file <path>` (repeatable): read `--env` and `--secret-env` variables from a `.env` file. The flags win over the files. In `.testingbot.yml` the paths are relative to that file.
+
+### Changed
+
+- `--dry-run` and `--debug` show `***` for every environment variable value (`-e`, `--test-env` and `--app-env`, not only `--secret-env`), so a password passed the wrong way doesn't end up in CI logs.
 
 ### Fixed
 

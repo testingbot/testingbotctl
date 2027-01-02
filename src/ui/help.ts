@@ -65,6 +65,8 @@ const OPTION_GROUPS: Record<string, string> = {
   '--exclude-flows': GROUP.select,
   '--env': GROUP.select,
   '--secret-env': GROUP.select,
+  '--env-file': GROUP.select,
+  '--secret-env-file': GROUP.select,
   '--config': GROUP.select,
   '--maestro-version': GROUP.select,
   '--test-runner': GROUP.select,

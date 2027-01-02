@@ -198,10 +198,12 @@ testingbot maestro <app> <flows...> [options]
 | `--exclude-flows <paths>`     | Flow files, directories or glob patterns to leave out of the run (comma-separated, repeatable). An excluded flow that another flow still invokes via `runFlow` is bundled as a subflow but never runs on its own |
 | `-e, --env <KEY=VALUE>`       | Environment variable for flows (can be repeated). The value is stored in plain text and shown in the run options, in the dashboard and in reports                                                                |
 | `--secret-env <KEY=VALUE>`    | Like `--env`, but the value is stored encrypted and shown as `***` in the run options, in the dashboard and in reports (can be repeated). A key may not be given to both flags                                   |
+| `--env-file <path>`           | Read `--env` variables from a `.env` file (can be repeated; a later file wins). `-e` wins over the file                                                                                                          |
+| `--secret-env-file <path>`    | Read `--secret-env` variables from a `.env` file (can be repeated). `--secret-env` wins over the file                                                                                                            |
 | `--config <path>`             | Path to a custom Maestro config file (default: config.yaml in project root)                                                                                                                                      |
 | `--maestro-version <version>` | Maestro version to use (e.g., "2.0.10")                                                                                                                                                                          |
 
-Values passed with `-e` are stored in plain text: they are returned in the run's `options.env` by the API, shown in the dashboard and embedded in the JUnit and HTML reports. Values passed with `--secret-env` are stored encrypted and never returned; the API, the dashboard and the reports show `***` in their place. Use `--secret-env` for passwords, tokens and API keys. The CLI itself never prints `--secret-env` values, not even with `--debug` or `--dry-run`.
+Values passed with `-e` are stored in plain text: they are returned in the run's `options.env` by the API, shown in the dashboard and embedded in the JUnit and HTML reports. Values passed with `--secret-env` are stored encrypted and never returned; the API, the dashboard and the reports show `***` in their place. Use `--secret-env` for passwords, tokens and API keys. The CLI itself never prints the values of either, not even with `--debug` or `--dry-run`: it shows the names with `***`.
 
 **Network & Location:**
 

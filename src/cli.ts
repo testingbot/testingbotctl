@@ -23,6 +23,7 @@ import MaestroOptions, {
 } from './models/maestro_options';
 import Maestro from './providers/maestro';
 import { ciRepoMetadata } from './utils/ci_env';
+import { readEnvFiles } from './utils/env_file';
 import { installProxy } from './utils/proxy';
 import { publishCiSummary } from './utils/ci_summary';
 import Login from './providers/login';
@@ -183,8 +184,9 @@ function parseKeyValues(
  */
 function parseEnvEntries(
   entries: string[] | undefined,
+  files: string[] | undefined,
 ): Record<string, string> | undefined {
-  const result: Record<string, string> = {};
+  const result = readEnvFiles(files);
   for (const entry of entries ?? []) {
     const eqIndex = entry.indexOf('=');
     if (eqIndex > 0) {
@@ -990,6 +992,16 @@ program
     },
     [] as string[],
   )
+  .option(
+    '--env-file <path>',
+    'Read --env variables from a .env file (can be used multiple times). -e wins over the file.',
+    collectRepeatable,
+  )
+  .option(
+    '--secret-env-file <path>',
+    'Read --secret-env variables from a .env file (can be used multiple times). --secret-env wins over the file.',
+    collectRepeatable,
+  )
   // Maestro configuration
   .option(
     '--config <path>',
@@ -1232,8 +1244,8 @@ program
 
       // Parse environment variables from -e / --secret-env KEY=VALUE format.
       // A key given to both flags is rejected by the MaestroOptions constructor.
-      const env = parseEnvEntries(args.env);
-      const secretEnv = parseEnvEntries(args.secretEnv);
+      const env = parseEnvEntries(args.env, args.envFile);
+      const secretEnv = parseEnvEntries(args.secretEnv, args.secretEnvFile);
       // Same shared-default-array reset as --other-app above.
       if (Array.isArray(args.env)) args.env.length = 0;
       if (Array.isArray(args.secretEnv)) args.secretEnv.length = 0;
