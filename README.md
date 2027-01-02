@@ -119,6 +119,8 @@ testingbot failed-tests 123456 --json                      # id, name, sessionId
 ```sh
 testingbot init                 # detect and write .testingbot.yml
 testingbot init --ci github     # also write .github/workflows/testingbot.yml
+testingbot init --ci gitlab     # also write .gitlab/testingbot.yml, to include from .gitlab-ci.yml
+testingbot init --ci jenkins    # also write Jenkinsfile.testingbot, the Script Path for a Pipeline job
 testingbot maestro              # runs with the defaults
 testingbot maestro --device "Galaxy S24" smoke/   # the command line always wins
 ```
