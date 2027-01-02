@@ -10,7 +10,7 @@ import { CONFIG_FILE_NAMES } from '../config/project_config';
 /**
  * `testingbot init`: looks at the project, then writes `.testingbot.yml` with
  * the app, flows/test app and a device, so `testingbot <framework>` runs with
- * no arguments. `--ci github` also writes a GitHub Actions workflow.
+ * no arguments. `--ci github|gitlab|jenkins` also writes a CI pipeline.
  * Never overwrites a file without --force.
  */
 
@@ -200,7 +200,7 @@ export function renderGithubWorkflow(d: Detected): string {
     '          node-version: 20',
     '      # Build your app here so the paths in .testingbot.yml exist.',
     `      - name: Run ${d.framework} tests on TestingBot`,
-    `        run: npx --yes @testingbot/cli ${d.framework} --report junit --report-output-dir reports`,
+    `        run: ${runCommand(d)}`,
     '        env:',
     '          TB_KEY: ${{ secrets.TB_KEY }}',
     '          TB_SECRET: ${{ secrets.TB_SECRET }}',
@@ -213,6 +213,88 @@ export function renderGithubWorkflow(d: Detected): string {
   ].join('\n');
 }
 
+const runCommand = (d: Detected) =>
+  `npx --yes @testingbot/cli ${d.framework} --report junit --report-output-dir reports`;
+
+export function renderGitlabPipeline(d: Detected): string {
+  return [
+    `testingbot-${d.framework}:`,
+    '  image: node:22',
+    '  rules:',
+    '    - if: $CI_PIPELINE_SOURCE == "merge_request_event"',
+    '    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH',
+    '  # Build your app in an earlier job and pass it on as an artifact, so the',
+    '  # paths in .testingbot.yml exist.',
+    '  # TB_KEY and TB_SECRET come from Settings > CI/CD > Variables.',
+    '  script:',
+    `    - ${runCommand(d)}`,
+    '  artifacts:',
+    '    when: always',
+    '    paths:',
+    '      - reports/',
+    '    reports:',
+    '      junit: reports/*.xml',
+    '',
+  ].join('\n');
+}
+
+export function renderJenkinsfile(d: Detected): string {
+  return [
+    'pipeline {',
+    '  // The agent needs Node.js 20 or newer.',
+    '  agent any',
+    '  environment {',
+    '    // "Secret text" credentials with these IDs.',
+    "    TB_KEY = credentials('testingbot-key')",
+    "    TB_SECRET = credentials('testingbot-secret')",
+    '  }',
+    '  stages {',
+    '    // Build your app in a stage here so the paths in .testingbot.yml exist.',
+    "    stage('TestingBot') {",
+    '      steps {',
+    `        sh '${runCommand(d)}'`,
+    '      }',
+    '    }',
+    '  }',
+    '  post {',
+    '    always {',
+    "      junit testResults: 'reports/*.xml', allowEmptyResults: true",
+    '    }',
+    '  }',
+    '}',
+    '',
+  ].join('\n');
+}
+
+interface CiProvider {
+  file: string;
+  render: (d: Detected) => string;
+  /** What is left to do by hand, printed after writing the file. */
+  next: string;
+}
+
+/**
+ * Each pipeline gets a file of its own. GitLab and Jenkins normally read one
+ * shared file (.gitlab-ci.yml, Jenkinsfile), which --force must never replace.
+ */
+export const CI_PROVIDERS: Record<string, CiProvider> = {
+  github: {
+    file: '.github/workflows/testingbot.yml',
+    render: renderGithubWorkflow,
+    next: `Add ${pc.cyan('TB_KEY')} and ${pc.cyan('TB_SECRET')} as repository secrets for the workflow.`,
+  },
+  gitlab: {
+    file: '.gitlab/testingbot.yml',
+    render: renderGitlabPipeline,
+    next: `Add ${pc.cyan("include: { local: '.gitlab/testingbot.yml' }")} to .gitlab-ci.yml, and ${pc.cyan('TB_KEY')} and ${pc.cyan('TB_SECRET')} as masked CI/CD variables.`,
+  },
+  jenkins: {
+    file: 'Jenkinsfile.testingbot',
+    render: renderJenkinsfile,
+    next: `Create a Pipeline job with ${pc.cyan('Jenkinsfile.testingbot')} as its Script Path, and "Secret text" credentials ${pc.cyan('testingbot-key')} and ${pc.cyan('testingbot-secret')}.`,
+  },
+};
+
 export interface InitOptions {
   framework?: DeviceFramework;
   ci?: string;
@@ -223,6 +305,8 @@ export interface InitOptions {
 export interface InitResult {
   detected: Detected;
   written: string[];
+  /** A key of CI_PROVIDERS. */
+  ci?: string;
 }
 
 function writeNew(file: string, content: string, force?: boolean): void {
@@ -237,9 +321,12 @@ function writeNew(file: string, content: string, force?: boolean): void {
 
 export async function runInit(options: InitOptions = {}): Promise<InitResult> {
   const cwd = options.cwd ?? process.cwd();
-  if (options.ci && options.ci !== 'github') {
+  const ci = options.ci
+    ? Object.entries(CI_PROVIDERS).find(([name]) => name === options.ci)?.[1]
+    : undefined;
+  if (options.ci && !ci) {
     throw new TestingBotError(
-      `Unsupported --ci "${options.ci}": only "github" (GitHub Actions) is available.`,
+      `Unsupported --ci "${options.ci}": use ${Object.keys(CI_PROVIDERS).join(', ')}.`,
     );
   }
   const detected = await detectProject(cwd, options.framework);
@@ -247,18 +334,18 @@ export async function runInit(options: InitOptions = {}): Promise<InitResult> {
 
   // Check everything before writing anything.
   const configFile = path.join(cwd, CONFIG_FILE_NAMES[0]);
-  const workflowFile = path.join(cwd, '.github', 'workflows', 'testingbot.yml');
-  for (const file of options.ci ? [configFile, workflowFile] : [configFile]) {
+  const ciFile = ci && path.join(cwd, ci.file);
+  for (const file of ciFile ? [configFile, ciFile] : [configFile]) {
     if (fs.existsSync(file) && !options.force) writeNew(file, '', false);
   }
 
   writeNew(configFile, renderConfig(detected), options.force);
   written.push(configFile);
-  if (options.ci === 'github') {
-    writeNew(workflowFile, renderGithubWorkflow(detected), options.force);
-    written.push(workflowFile);
+  if (ci && ciFile) {
+    writeNew(ciFile, ci.render(detected), options.force);
+    written.push(ciFile);
   }
-  return { detected, written };
+  return { detected, written, ...(ci && { ci: options.ci }) };
 }
 
 /** The human summary printed by `testingbot init`. */
@@ -287,10 +374,6 @@ export function initSummary(result: InitResult, cwd = process.cwd()): string[] {
   for (const [cmd, what] of next) {
     lines.push(`  ${pc.cyan(cmd.padEnd(width))}  ${pc.dim(what)}`);
   }
-  if (result.written.some((f) => f.includes('.github'))) {
-    lines.push(
-      `  Add ${pc.cyan('TB_KEY')} and ${pc.cyan('TB_SECRET')} as repository secrets for the workflow.`,
-    );
-  }
+  if (result.ci) lines.push(`  ${CI_PROVIDERS[result.ci].next}`);
   return lines;
 }

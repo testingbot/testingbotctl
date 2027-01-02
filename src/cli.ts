@@ -2303,7 +2303,10 @@ program
     'maestro, espresso or xcuitest (default: detected).',
     parseFramework,
   )
-  .option('--ci <provider>', 'Also write a CI workflow. Supported: github.')
+  .option(
+    '--ci <provider>',
+    'Also write a CI pipeline: github, gitlab or jenkins.',
+  )
   .option('--force', 'Overwrite existing files.')
   .action(async (args) => {
     try {

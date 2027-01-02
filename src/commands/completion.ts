@@ -23,6 +23,7 @@ const VALUE_CHOICES: Record<string, string[]> = {
   '--orientation': ['PORTRAIT', 'LANDSCAPE'],
   '--throttle-network': ['4G', '3G', 'Edge', 'airplane', 'disable'],
   '--priority': ['high', 'normal', 'low'],
+  '--ci': ['github', 'gitlab', 'jenkins'],
   '--framework': ['maestro', 'espresso', 'xcuitest'],
   '--download-artifacts': ['all', 'failed'],
   '--size': ['small', 'medium', 'large'],

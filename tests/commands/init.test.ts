@@ -165,9 +165,50 @@ describe('runInit', () => {
   });
 
   it('rejects unknown CI providers', async () => {
-    await expect(runInit({ cwd: dir, ci: 'jenkins' })).rejects.toThrow(
-      /only "github"/,
+    await expect(runInit({ cwd: dir, ci: 'travis' })).rejects.toThrow(
+      /use github, gitlab, jenkins/,
     );
+  });
+
+  it('writes a GitLab job and never touches .gitlab-ci.yml', async () => {
+    touch('.maestro/a.yaml', 'appId: x\n---\n');
+    touch('.gitlab-ci.yml', 'keep');
+    const result = await runInit({ cwd: dir, ci: 'gitlab', force: true });
+    const job = (
+      yaml.load(
+        fs.readFileSync(path.join(dir, '.gitlab/testingbot.yml'), 'utf8'),
+      ) as Record<
+        string,
+        { script: string[]; artifacts: { reports: { junit: string } } }
+      >
+    )['testingbot-maestro'];
+    expect(job.script).toEqual([
+      'npx --yes @testingbot/cli maestro --report junit --report-output-dir reports',
+    ]);
+    expect(job.artifacts.reports.junit).toBe('reports/*.xml');
+    expect(fs.readFileSync(path.join(dir, '.gitlab-ci.yml'), 'utf8')).toBe(
+      'keep',
+    );
+    expect(
+      stripVTControlCharacters(initSummary(result, dir).join('\n')),
+    ).toContain("include: { local: '.gitlab/testingbot.yml' }");
+  });
+
+  it('writes a Jenkins pipeline and never touches the Jenkinsfile', async () => {
+    touch('.maestro/a.yaml', 'appId: x\n---\n');
+    touch('Jenkinsfile', 'keep');
+    const result = await runInit({ cwd: dir, ci: 'jenkins', force: true });
+    const text = fs.readFileSync(
+      path.join(dir, 'Jenkinsfile.testingbot'),
+      'utf8',
+    );
+    expect(text).toContain("TB_KEY = credentials('testingbot-key')");
+    expect(text).toContain("sh 'npx --yes @testingbot/cli maestro ");
+    expect(text.split('{').length).toBe(text.split('}').length);
+    expect(fs.readFileSync(path.join(dir, 'Jenkinsfile'), 'utf8')).toBe('keep');
+    expect(
+      stripVTControlCharacters(initSummary(result, dir).join('\n')),
+    ).toContain('Script Path');
   });
 
   it('summarises what it found and what to do next', async () => {
