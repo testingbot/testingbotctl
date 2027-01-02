@@ -273,7 +273,7 @@ export default class MaestroOptions {
           .map((key) => `"${key}"`)
           .join(
             ', ',
-          )} was given to both --env and --secret-env. Pass it with one flag only.`,
+          )} was given to both --env and --secret-env. Pass it with one flag only, counting --env-file and --secret-env-file.`,
       );
     }
     this._maestroVersion = options?.maestroVersion;

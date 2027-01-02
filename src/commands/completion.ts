@@ -38,6 +38,8 @@ const FILE_OPTIONS = new Set([
   '--artifacts-output-dir',
   '--json-file-name',
   '--exclude-flows',
+  '--env-file',
+  '--secret-env-file',
 ]);
 
 const VERSION_OPTIONS = new Set([

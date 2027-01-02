@@ -2033,6 +2033,29 @@ describe('TestingBotCTL CLI', () => {
       });
     });
 
+    test('--env-file and --secret-env-file are read, and the flags win', async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-env-'));
+      fs.writeFileSync(path.join(dir, 'a.env'), 'A=file\nB=file\n');
+      fs.writeFileSync(path.join(dir, 's.env'), 'TOKEN=secret\n');
+      await program.parseAsync([
+        'node',
+        'cli',
+        'maestro',
+        'app.apk',
+        './flows',
+        '-e',
+        'B=flag',
+        '--env-file',
+        path.join(dir, 'a.env'),
+        '--secret-env-file',
+        path.join(dir, 's.env'),
+      ]);
+      const opts = lastConstructorOptions<Opts>(Maestro);
+      expect(opts.env).toEqual({ A: 'file', B: 'flag' });
+      expect(opts.secretEnv).toEqual({ TOKEN: 'secret' });
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+
     test('neither env nor secretEnv is set when the flags are absent', async () => {
       await program.parseAsync([
         'node',

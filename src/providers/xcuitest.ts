@@ -1,3 +1,4 @@
+import { maskEnv } from '../utils/secret_env';
 import XCUITestOptions from '../models/xcuitest_options';
 import logger from '../logger';
 import Credentials from '../models/credentials';
@@ -164,7 +165,7 @@ export default class XCUITest extends BaseProvider<XCUITestOptions> {
         ],
         runPayload: {
           capabilities: [capabilities],
-          ...(xcuitestOptions && { options: xcuitestOptions }),
+          ...(xcuitestOptions && { options: maskEnv(xcuitestOptions) }),
           ...(metadata && { metadata }),
           ...(this.options.priority && { priority: this.options.priority }),
         },
@@ -395,7 +396,7 @@ export default class XCUITest extends BaseProvider<XCUITestOptions> {
 
         if (this.options.debug) {
           logger.debug(
-            `API response: ${JSON.stringify(response.data, null, 2)}`,
+            `API response: ${JSON.stringify(maskEnv(response.data), null, 2)}`,
           );
         }
 

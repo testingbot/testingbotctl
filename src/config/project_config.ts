@@ -36,6 +36,8 @@ const PATH_KEYS = new Set([
   'artifactsOutputDir',
   'jsonFileName',
   'excludeFlows',
+  'envFile',
+  'secretEnvFile',
 ]);
 
 const SECRET_KEYS = new Set(['apiKey', 'apiSecret']);

@@ -1,3 +1,4 @@
+import { maskEnv } from '../utils/secret_env';
 import EspressoOptions from '../models/espresso_options';
 import logger from '../logger';
 import Credentials from '../models/credentials';
@@ -404,7 +405,7 @@ export default class Espresso extends BaseProvider<EspressoOptions> {
 
         if (this.options.debug) {
           logger.debug(
-            `API response: ${JSON.stringify(response.data, null, 2)}`,
+            `API response: ${JSON.stringify(maskEnv(response.data), null, 2)}`,
           );
         }
 
