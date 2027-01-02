@@ -11,6 +11,7 @@ All notable changes to `@testingbot/cli` are documented here. Releases are publi
 - `testingbot maestro --env-file <path>` and `--secret-env-file <path>` (repeatable): read `--env` and `--secret-env` variables from a `.env` file. The flags win over the files. In `.testingbot.yml` the paths are relative to that file.
 - `testingbot init --ci gitlab` and `--ci jenkins` write a pipeline that runs the tests and publishes the JUnit report. Each goes in a file of its own, so an existing `.gitlab-ci.yml` or `Jenkinsfile` is never changed.
 - `maestro`, `espresso` and `xcuitest` check before uploading, and with `--dry-run`, that the app can run on the requested device: the CPU architectures of an APK, and device versus simulator builds for iOS. Only combinations that cannot work are refused. `TESTINGBOT_SKIP_APP_CHECK=1` turns it off.
+- `maestro` checks the flows before uploading, and with `--dry-run`: invalid YAML, misspelled commands and properties, missing properties and invalid values are all listed with file, line and column. `TESTINGBOT_SKIP_FLOW_CHECK=1` turns it off.
 
 ### Changed
 

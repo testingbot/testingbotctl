@@ -840,6 +840,16 @@ Before uploading, `--device` and `--device-matrix` names are checked against the
 
 The app is checked too, also with `--dry-run`: an APK whose native code cannot run on the requested Android version (for example ARM-only on an Android 10 emulator; emulators with Android 11 and newer translate ARM code), an iOS simulator build on a real device, or (`maestro`) a device build on a simulator is refused before the upload. Set `TESTINGBOT_SKIP_APP_CHECK=1` to skip this check.
 
+Maestro flows are checked for mistakes that Maestro would refuse, also with `--dry-run`: invalid YAML, misspelled commands and properties, missing required properties and invalid values. Every problem is listed with its file, line and column, including those in flows used with `runFlow`, and nothing is uploaded:
+
+```
+Found 2 problems in your flows:
+  flows/login.yaml:5:3 Unknown command "tapOnn". Did you mean "tapOn"?
+  flows/login.yaml:9:5 Unknown "scrollUntilVisible" property "elment". Did you mean "element"?
+```
+
+Commands the CLI does not know but that resemble no other command only give a warning, since a newer Maestro version may have them. Flows passed as a `.zip` are not checked. Set `TESTINGBOT_SKIP_FLOW_CHECK=1` to skip this check.
+
 ### Terminal features
 
 Where the terminal supports them, links are clickable (iTerm2, WezTerm, Ghostty, kitty, Windows Terminal, VS Code, GNOME Terminal…), progress shows on the tab or taskbar (Windows Terminal, Ghostty, iTerm2), and a run that took longer than a minute ends with a desktop notification (iTerm2, Ghostty, WezTerm, kitty) or the terminal bell. None of this is written in CI or when output is piped. Settings:

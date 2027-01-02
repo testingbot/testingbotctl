@@ -62,7 +62,8 @@
     "progress-stream": "^2.0.0",
     "socket.io-client": "^4.8.4",
     "testingbot-tunnel-launcher": "^1.1.18",
-    "tracer": "^1.3.0"
+    "tracer": "^1.3.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

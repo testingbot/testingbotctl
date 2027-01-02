@@ -1551,6 +1551,7 @@ describe('Maestro', () => {
       m['validate'] = jest.fn().mockResolvedValue(true);
       m['ensureConnectivity'] = jest.fn().mockResolvedValue(undefined);
       m['uploadApp'] = jest.fn().mockResolvedValue(undefined);
+      m['collectFlows'] = jest.fn().mockResolvedValue(null);
       m['uploadFlows'] = jest.fn().mockResolvedValue(undefined);
       jest.spyOn(console, 'log').mockImplementation(() => {});
       const result = await m.run();
@@ -2261,16 +2262,16 @@ describe('Maestro', () => {
           .mockResolvedValueOnce(undefined) // app access
           .mockResolvedValueOnce(undefined); // flows access
 
-        // stat is called for: report dir check, app upload, flows path check, flows upload
+        // stat is called for: report dir check, flows path check, app upload, flows upload
         fs.promises.stat = jest
           .fn()
           .mockResolvedValueOnce({ isDirectory: () => true }) // report dir exists
-          .mockResolvedValueOnce({ size: 1024 }) // app upload size
           .mockResolvedValueOnce({
             size: 1024,
             isFile: () => true,
             isDirectory: () => false,
-          }) // uploadFlows path check
+          }) // flows path check
+          .mockResolvedValueOnce({ size: 1024 }) // app upload size
           .mockResolvedValueOnce({ size: 1024 }); // flows upload size
 
         const mockStream = new Readable({
@@ -7550,6 +7551,7 @@ onFlowStart:
       maestro['validate'] = jest.fn().mockResolvedValue(true);
       maestro['ensureConnectivity'] = jest.fn().mockResolvedValue(undefined);
       maestro['detectPlatform'] = jest.fn().mockResolvedValue('Android');
+      maestro['collectFlows'] = jest.fn().mockResolvedValue(null);
       maestro['uploadApp'] = jest
         .fn()
         .mockRejectedValue(new TestingBotError('Upload failed'));
